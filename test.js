@@ -337,6 +337,34 @@ test('map resolves to an empty array for an empty iterable', async t => {
 	t.deepEqual(await limit.map(new Set(), () => t.fail('mapper should not be called')), []);
 });
 
+test('map rejects async iterables instead of resolving to an empty array', async t => {
+	const limit = pLimit(1);
+
+	async function * inputs() {
+		yield 1;
+		yield 2;
+	}
+
+	await t.throwsAsync(limit.map(inputs(), async value => value), {
+		instanceOf: TypeError,
+		message: /async iterable/,
+	});
+});
+
+test('map rejects inputs that are neither iterable nor array-like', async t => {
+	const limit = pLimit(1);
+
+	await t.throwsAsync(limit.map(123, async value => value), {instanceOf: TypeError});
+	await t.throwsAsync(limit.map(null, async value => value), {instanceOf: TypeError});
+	await t.throwsAsync(limit.map({}, async value => value), {instanceOf: TypeError});
+});
+
+test('map rejects a mapper that is not a function', async t => {
+	const limit = pLimit(1);
+
+	await t.throwsAsync(limit.map([], 'not a function'), {instanceOf: TypeError});
+});
+
 test('map rejects with the iterable error when it throws before the first item', async t => {
 	const limit = pLimit(1);
 	const error = new Error('Iterator failed');

@@ -105,6 +105,20 @@ export default function pLimit(concurrency) {
 		},
 		map: {
 			async value(iterable, function_) {
+				if (iterable?.[Symbol.asyncIterator] !== undefined && iterable?.[Symbol.iterator] === undefined) {
+					throw new TypeError('Expected `iterable` to be an iterable or array-like, got an async iterable');
+				}
+
+				const isIterable = typeof iterable?.[Symbol.iterator] === 'function';
+				const isArrayLike = iterable !== null && typeof iterable === 'object' && 'length' in iterable;
+				if (!isIterable && !isArrayLike) {
+					throw new TypeError(`Expected \`iterable\` to be an iterable or array-like, got \`${iterable === null ? 'null' : typeof iterable}\``);
+				}
+
+				if (typeof function_ !== 'function') {
+					throw new TypeError('Expected `mapperFunction` to be a function');
+				}
+
 				const promises = [];
 
 				try {
